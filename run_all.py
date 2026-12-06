@@ -9,6 +9,7 @@ import pandas as pd
 
 from src import analysis as an
 from src import model
+from src import forecast_errors, network, rolling
 from src.data import BASE_GAS_PRICE, RESERVE_FRACTION, load_inputs, marginal_costs, merit_order
 
 DOCS = Path(__file__).parent / "docs"
@@ -107,6 +108,19 @@ def main() -> dict:
     for label, row in fm.items():
         print(label, row)
     results["forecast_miss_3pct"] = fm
+
+    banner("Real forecast errors from my load forecasting project")
+    fe_results = forecast_errors.run_study(inputs, gas, DOCS)
+    if fe_results:
+        results["forecast_errors"] = fe_results
+
+    banner("Two-bus network with a transmission limit")
+    results["network"] = network.run_study(inputs, gas, DOCS)
+
+    banner("Multi-day horizon with rolling windows")
+    rolling_results = rolling.run_study(inputs, gas, DOCS)
+    if rolling_results:
+        results["rolling"] = rolling_results
 
     (DOCS / "results.json").write_text(json.dumps(results, indent=2, default=float))
     print(f"\nSaved charts, tables and results.json to {DOCS}")
