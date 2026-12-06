@@ -9,18 +9,26 @@ A 24-hour economic dispatch (LP) and unit-commitment (MILP) model for a **styliz
 1. **Economic dispatch (Phase 1):** minimize fuel and variable cost so that generation equals demand each hour. Checks that the result follows merit order and computes the system marginal price by re-solving with +1 MW of demand.
 2. **Unit commitment (Phase 2):** adds on/off decisions with minimum output, start-up and no-load costs, minimum up/down times, ramp limits and a 10% reserve requirement. Every constraint is re-verified in code on the solved schedule.
 3. **Sensitivity analysis (Phase 3):** gas price sweep from $2 to $10/MMBtu, a break-even check, a 2x wind scenario and a 15% reserve scenario.
+4. **Real forecast errors:** commits the units on the hold-out forecasts from my load forecasting project and measures what each forecaster's misses cost.
+5. **Network:** a two-bus version of economic dispatch with a transmission limit, showing congestion and locational prices.
+6. **Rolling horizon:** a week of scheduling with carry-over between windows, compared with perfect foresight and with solving one day at a time.
 
 ## Repo layout
 
 | Path | Contents |
 |---|---|
-| `data/` | `fleet.csv`, `load_24h.csv`, `wind_24h.csv` (the only inputs) |
+| `data/` | `fleet.csv`, `load_24h.csv`, `wind_24h.csv`, `bus_map.csv`, plus `forecast_errors.csv` and `load_7day.csv` built from my load forecasting project |
 | `src/data.py` | Reads the CSVs, computes marginal costs and break-even gas prices |
 | `src/model.py` | Pyomo models for dispatch and unit commitment, solver wrapper |
 | `src/analysis.py` | Constraint verification, marginal prices, sensitivity analysis, charts |
+| `src/network.py` | Two-bus economic dispatch, locational prices, congestion sweep |
+| `src/rolling.py` | Multi-day unit commitment with carry-over between windows |
+| `src/forecast_errors.py` | Cost of real forecast errors in the unit-commitment schedule |
 | `src/hello_world.py` | Two-generator solver check |
 | `tests/test_model.py` | pytest suite |
+| `tests/test_extensions.py` | Tests for the network, rolling horizon and forecast-error code |
 | `run_all.py` | One command that reproduces every result and chart |
+| `prepare_data.py` | Builds the two derived data files from my load forecasting project |
 | `notebooks/demo.ipynb` | Walkthrough |
 | `docs/` | Charts and tables written by `run_all.py` |
 
@@ -32,6 +40,7 @@ pip install -r requirements.txt
 python -m src.hello_world      # solver check: expect cheap=80 MW, expensive=20 MW, cost $2,600
 pytest                         # tests
 python run_all.py              # reproduces all results and charts into docs/
+python prepare_data.py --forecasting <path to forecasting folder>   # only to rebuild forecast_errors.csv and load_7day.csv
 ```
 
 ## Problem and formulation
@@ -127,20 +136,63 @@ Results from `python run_all.py` at a $2.90/MMBtu gas price and a 10% reserve re
 
 These are results for an invented fleet, so they show how the model behaves, not what a real system would do.
 
+## Extensions
+
+### Real forecast errors instead of a stylized miss
+
+My first forecast-miss test used a flat 3% error. This version uses the real errors from my [load forecasting project](https://github.com/anisharsingh/weekly-energy-market-dashboard/tree/main/forecasting): the 75 hold-out days from 2026-08-01 to 2026-10-18. For each day and each forecaster I apply that day's 24 hourly percentage errors to this model's demand shape, commit the units on the wrong forecast, then serve the actual demand with the commitment fixed. The extra cost is measured against the schedule that knew the actual demand.
+
+| Forecaster | Mean absolute error | Mean extra cost per day | 90th percentile day | Worst day | Days short of reserve | Worst reserve shortfall |
+|---|---|---|---|---|---|---|
+| Gradient boosting | 4.83% | $20,456 | $33,050 | $36,191 | 24 of 75 | 147 MW |
+| NYISO day-ahead forecast | 2.48% | $6,224 | $17,643 | $26,399 | 59 of 75 | 128 MW |
+| Same hour last week | 10.12% | $23,948 | $39,509 | $40,042 | 12 of 75 | 155 MW |
+
+![Cost of forecast error](docs/forecast_errors.png)
+
+Extra cost is measured on the days when the committed units could still meet the 10% reserve on the actual demand. On the other days the schedule fell short of reserve, which is what under-forecasting costs and dollars do not show, so I count those days separately and report the worst shortfall. In the perfect-foresight schedule the reserve requirement has under 5 MW of slack in 2 of 24 hours (hours 11 and 19), so even a small under-forecast in those hours leaves reserve short. The day counts therefore say as much about how tight this schedule is as about the forecasters, and the comparison between forecasters is the part to read. NYISO's own forecast had the lowest average extra cost ($6,224 a day) and the same-hour-last-week baseline the highest ($23,948). The errors are percentages from NYISO load of roughly 15 to 30 GW applied to this 1,600 MW system, so the dollar figures describe this fleet only. My own models use the actual temperature at each hour instead of a weather forecast, so their real day-ahead errors would be larger.
+
+### Two-bus network and congestion
+
+I split the fleet across two buses joined by one line. Bus A, the generation pocket, holds NUC1, WIND, CCGT1 and CCGT2 and 35% of the load. Bus B, the load pocket, holds ST1, GT1, GT2 and OIL1 and the other 65%. The split, the load share and the 800 MW base-case limit are my assumptions. The line is lossless and there is only one of them, so no voltage angles are needed. This is economic dispatch only; unit commitment stays single bus. Prices come from the same +1 MW re-solve as everywhere else, taken at each bus.
+
+| Line limit | Daily cost | Extra cost vs no limit | Hours at the limit | Average price gap, B minus A | Largest price gap |
+|---|---|---|---|---|---|
+| 550 MW | $542,653 | $94,249 | 24 | $46.73 | $166.62 |
+| 600 MW | $506,058 | $57,653 | 21 | $13.23 | $15.97 |
+| 700 MW | $479,730 | $31,325 | 16 | $9.25 | $14.23 |
+| 800 MW (base case) | $458,611 | $10,206 | 14 | $7.97 | $13.82 |
+| 900 MW | $449,032 | $627 | 2 | $1.09 | $13.07 |
+| 1,000 MW | $448,405 | $0 | 0 | $0.00 | $0.00 |
+
+![Locational prices, line flow and the cost of congestion](docs/network.png)
+
+At the 800 MW base case the line is full in 14 of 24 hours and congestion adds $10,206 to the day's cost. At the peak-load hour (hour 16) the price is $23.38/MWh at bus A and $37.20/MWh at bus B. At 1,000 MW the line never binds, both buses share one price and the cost matches the single-bus result ($448,405). Bus B cannot be served at all below 510 MW, because its own units cannot cover its load at the peak-load hour.
+
+### Rolling windows over a week
+
+The 24-hour model starts each day from a clean state, so nothing carries over from the day before. For a longer horizon I added that carry-over: each window starts from the state the last one ended in, which means which units are on, their output, and how many hours each has been in its current state, so a unit that started at hour 22 is still held on at hour 27. I compare three ways of scheduling the same 7 days (2026-10-12 to 2026-10-18): one solve over the whole week with perfect foresight, one 24-hour solve per day, and a 48-hour window that keeps only the first day and rolls forward. Demand and wind are known inside each window, so only how far ahead the solver can see changes between methods.
+
+Demand is real NYISO load for that week, scaled so the peak is the fleet's 1,600 MW. Wind repeats the 24-hour profile each day.
+
+| Method | Cost for the week | Extra vs perfect foresight | Start-ups | Solves | Solve time |
+|---|---|---|---|---|---|
+| Perfect foresight | $3,599,652 | $0 (0.00%) | 15 | 1 | 3.0 s |
+| Day by day | $3,599,652 | $0 (0.00%) | 15 | 7 | 1.8 s |
+| Rolling 48h | $3,599,652 | $0 (0.00%) | 15 | 7 | 3.0 s |
+
+![Commitment schedule by method](docs/rolling_schedules.png)
+
+All three methods reached the same cost, $3,599,652, with 15 start-ups. Seeing 48 hours ahead instead of 24 changed no decision this week. Every schedule was re-checked against all the constraints on the full week, including minimum up and down times across the window boundaries, and all of them passed.
+
 ## Limitations
 
-- Single bus: no transmission network, so no congestion or locational prices.
+- The unit-commitment model is single bus. The two-bus extension covers economic dispatch only, with one lossless line and no voltage angles.
 - No start-up or shut-down output trajectories; units jump to Pmin on start and leave from any level.
-- Perfect foresight of demand and wind over the 24 hours.
-- Stylized, invented fleet and hand-written demand and wind profiles.
+- Perfect foresight of demand and wind inside each window. The forecast-error study relaxes that for demand only; wind stays known.
+- Stylized, invented fleet and hand-written demand and wind profiles. The week of demand is real NYISO load scaled to the fleet, with the 24-hour wind profile repeated each day.
 - No terminal conditions: the model may shut units down at the end of the day because it does not value hour 24 onward.
 - UC marginal prices are computed with the commitment fixed (an LP re-solve with +1 MW), so they exclude start-up and no-load effects. In hours where the reserve constraint has no slack, one more MW cannot be served by the committed units and the price is reported as missing.
-
-## Next steps
-
-- Replace the stylized 3% miss with real forecast errors from my load forecasting project once that project has results.
-- Add a two-bus network with a transmission limit to see congestion and locational prices.
-- Extend to a multi-day horizon with rolling windows.
 
 ## Reproducibility
 
