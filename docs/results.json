@@ -4,7 +4,7 @@
   "ed_cost": 448404.6,
   "ed_peak_hour_price": 37.20000000001164,
   "uc_cost": 570701.05,
-  "uc_solve_seconds": 0.14926024992018938,
+  "uc_solve_seconds": 0.14396554199629463,
   "uc_mip_gap": 0.0,
   "uc_variables": 600,
   "uc_constraints": 1056,
@@ -51,6 +51,178 @@
       "realized_cost": 576525.35,
       "extra_cost": 5824.29999999993,
       "extra_cost_pct": 1.0205518283171067
+    }
+  },
+  "forecast_errors": {
+    "models": {
+      "hgb": {
+        "days": 75.0,
+        "bias_pct": 1.7190966666666665,
+        "mean_abs_error_pct": 4.830432222222222,
+        "mean_extra_cost": 20456.12499999994,
+        "median_extra_cost": 21071.349999999977,
+        "p90_extra_cost": 33049.62499999994,
+        "worst_extra_cost": 36191.14999999991,
+        "worst_day": "2026-08-22",
+        "reserve_short_days": 24.0,
+        "worst_shortfall_mw": 147.0,
+        "avg_short_hours": 4.458333333333333,
+        "unserved_days": 10.0,
+        "plan_infeasible_days": 25.0
+      },
+      "operator_DF": {
+        "days": 75.0,
+        "bias_pct": -1.759753333333333,
+        "mean_abs_error_pct": 2.476478888888889,
+        "mean_extra_cost": 6224.093749999956,
+        "median_extra_cost": 985.2999999999884,
+        "p90_extra_cost": 17643.29999999993,
+        "worst_extra_cost": 26399.149999999907,
+        "worst_day": "2026-08-21",
+        "reserve_short_days": 59.0,
+        "worst_shortfall_mw": 128.0,
+        "avg_short_hours": 4.508474576271187,
+        "unserved_days": 0.0,
+        "plan_infeasible_days": 0.0
+      },
+      "baseline_168h": {
+        "days": 75.0,
+        "bias_pct": 3.234933333333333,
+        "mean_abs_error_pct": 10.124727777777776,
+        "mean_extra_cost": 23947.883333333277,
+        "median_extra_cost": 30892.54999999993,
+        "p90_extra_cost": 39508.589999999946,
+        "worst_extra_cost": 40042.14999999991,
+        "worst_day": "2026-09-21",
+        "reserve_short_days": 12.0,
+        "worst_shortfall_mw": 155.0,
+        "avg_short_hours": 5.25,
+        "unserved_days": 21.0,
+        "plan_infeasible_days": 33.0
+      }
+    },
+    "tight_reserve_hours": [
+      11,
+      19
+    ],
+    "first_day": "2026-08-01",
+    "last_day": "2026-10-18",
+    "n_days": 75
+  },
+  "network": {
+    "line_limit_mw": 800.0,
+    "load_share_a": 0.35,
+    "min_feasible_limit_mw": 510.0,
+    "single_bus_cost": 448404.6,
+    "two_bus_cost": 458610.88,
+    "extra_cost": 10206.280000000028,
+    "congested_hours": 14,
+    "max_spread": 13.820000000006985,
+    "avg_spread": 7.9679166666707415,
+    "congestion_rent": 152984.00000007823,
+    "peak_hour": 16,
+    "peak_price_A": 23.380000000004657,
+    "peak_price_B": 37.20000000001164,
+    "sweep": [
+      {
+        "line_limit_mw": 550.0,
+        "total_cost": 542653.3675,
+        "extra_cost_vs_no_limit": 94248.76750000007,
+        "congested_hours": 24.0,
+        "avg_spread": 46.728333333318005,
+        "max_spread": 166.61999999999534,
+        "congestion_rent": 616813.9999997977,
+        "curtailed_mwh": 0.0
+      },
+      {
+        "line_limit_mw": 600.0,
+        "total_cost": 506057.7475,
+        "extra_cost_vs_no_limit": 57653.14750000002,
+        "congested_hours": 21.0,
+        "avg_spread": 13.225833333325378,
+        "max_spread": 15.96999999997206,
+        "congestion_rent": 190451.99999988545,
+        "curtailed_mwh": 0.0
+      },
+      {
+        "line_limit_mw": 700.0,
+        "total_cost": 479729.675,
+        "extra_cost_vs_no_limit": 31325.07500000001,
+        "congested_hours": 16.0,
+        "avg_spread": 9.247500000002523,
+        "max_spread": 14.229999999981374,
+        "congestion_rent": 155358.00000004238,
+        "curtailed_mwh": 0.0
+      },
+      {
+        "line_limit_mw": 800.0,
+        "total_cost": 458610.88,
+        "extra_cost_vs_no_limit": 10206.280000000028,
+        "congested_hours": 14.0,
+        "avg_spread": 7.9679166666707415,
+        "max_spread": 13.820000000006985,
+        "congestion_rent": 152984.00000007823,
+        "curtailed_mwh": 0.0
+      },
+      {
+        "line_limit_mw": 900.0,
+        "total_cost": 449031.96,
+        "extra_cost_vs_no_limit": 627.3600000000442,
+        "congested_hours": 2.0,
+        "avg_spread": 1.089166666662398,
+        "max_spread": 13.069999999948777,
+        "congestion_rent": 23525.9999999078,
+        "curtailed_mwh": 0.0
+      },
+      {
+        "line_limit_mw": 1000.0,
+        "total_cost": 448404.6,
+        "extra_cost_vs_no_limit": 0.0,
+        "congested_hours": 0.0,
+        "avg_spread": 0.0,
+        "max_spread": 0.0,
+        "congestion_rent": 0.0,
+        "curtailed_mwh": 0.0
+      }
+    ]
+  },
+  "rolling": {
+    "days": 7,
+    "first_date": "2026-10-12",
+    "last_date": "2026-10-18",
+    "peak_mw": 1600.0,
+    "min_mw": 953.3,
+    "methods": {
+      "perfect foresight": {
+        "total": 3599652.062,
+        "starts": 15.0,
+        "curtailed_mwh": 384.20000000000005,
+        "solves": 1.0,
+        "solve_seconds": 2.9740984579984797,
+        "checks_passed": true,
+        "extra_vs_perfect": 0.0,
+        "extra_vs_perfect_pct": 0.0
+      },
+      "day by day": {
+        "total": 3599652.062,
+        "starts": 15.0,
+        "curtailed_mwh": 384.20000000000005,
+        "solves": 7.0,
+        "solve_seconds": 1.7816106650425354,
+        "checks_passed": true,
+        "extra_vs_perfect": 0.0,
+        "extra_vs_perfect_pct": 0.0
+      },
+      "rolling 48h": {
+        "total": 3599652.062,
+        "starts": 15.0,
+        "curtailed_mwh": 384.20000000000005,
+        "solves": 7.0,
+        "solve_seconds": 2.9686320439941483,
+        "checks_passed": true,
+        "extra_vs_perfect": 0.0,
+        "extra_vs_perfect_pct": 0.0
+      }
     }
   }
 }

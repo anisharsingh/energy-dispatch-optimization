@@ -1,0 +1,4 @@
+,total,starts,curtailed_mwh,solves,solve_seconds,checks_passed,extra_vs_perfect,extra_vs_perfect_pct
+perfect foresight,3599652.062,15,384.20000000000005,1,2.9740984579984797,True,0.0,0.0
+day by day,3599652.062,15,384.20000000000005,7,1.7816106650425354,True,0.0,0.0
+rolling 48h,3599652.062,15,384.20000000000005,7,2.9686320439941483,True,0.0,0.0
